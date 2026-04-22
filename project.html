@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Daily Diary</title>
+  <style>
+    body { font: 14px sans-serif; background: #eee; display: flex; justify-content: center; padding: 20px; }
+    .box { background: #fff; width: 350px; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    input, textarea { width: 100%; padding: 8px; margin: 5px 0; box-sizing: border-box; }
+    button { width: 100%; padding: 8px; cursor: pointer; border: none; border-radius: 4px; background: #2c3e50; color: #fff; }
+    .entry { border-top: 1px solid #ddd; margin-top: 10px; padding-top: 10px; }
+    .locked { background: #f9f9f9; padding: 10px; text-align: center; border: 1px dashed #ccc; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2 style="text-align:center">Daily Diary</h2>
+
+  <div id="auth">
+    <input id="u" placeholder="Username">
+    <input type="password" id="p" placeholder="Password">
+    <button onclick="login()">Login / Sign Up</button>
+  </div>
+
+  <div id="app" class="hidden">
+    <div style="display:flex; justify-content: space-between">
+      <b id="curUser"></b> <a href="#" onclick="location.reload()">Logout</a>
+    </div>
+    <textarea id="msg" placeholder="Diary entry..."></textarea>
+    <input type="password" id="k" placeholder="Entry Password">
+    <button style="background:#27ae60" onclick="save()">Save Secure Entry</button>
+    <div id="list"></div>
+  </div>
+</div>
+
+<script>
+  let users = JSON.parse(localStorage.getItem('u')) || {}, notes = JSON.parse(localStorage.getItem('n')) || {}, user = null;
+
+  function login() {
+    let un = document.getElementById('u').value, pw = document.getElementById('p').value;
+    if(!un || !pw) return alert("Fill all");
+    if(!users[un]) { users[un] = pw; notes[un] = []; localStorage.setItem('u', JSON.stringify(users)); }
+    if(users[un] !== pw) return alert("Wrong pass");
+    user = un;
+    document.getElementById('auth').className = 'hidden';
+    document.getElementById('app').className = '';
+    document.getElementById('curUser').innerText = user;
+    show();
+  }
+
+  function save() {
+    let t = document.getElementById('msg').value, k = document.getElementById('k').value;
+    if(!t || !k) return alert("Entry and password required");
+    notes[user].unshift({ t, k, d: new Date().toLocaleString() });
+    localStorage.setItem('n', JSON.stringify(notes));
+    document.getElementById('msg').value = document.getElementById('k').value = "";
+    show();
+  }
+
+  function openNote(i) {
+    if(prompt("Enter entry password:") === notes[user][i].k) {
+      document.getElementById('n-'+i).innerHTML = `
+        <div style="background:#fff9c4;padding:10px">${notes[user][i].t}
+        <button style="margin-top:5px;background:#666" onclick="show()">Close & Lock</button></div>`;
+    } else alert("Wrong");
+  }
+
+  function show() {
+    let out = "";
+    notes[user].forEach((n, i) => {
+      out += `<div class="entry"><small>${n.d}</small>
+        <div id="n-${i}" class="locked">🔒 Locked<br>
+        <button style="width:auto;margin-top:5px;padding:2px 10px" onclick="openNote(${i})">Unlock</button></div>
+      </div>`;
+    });
+    document.getElementById('list').innerHTML = out;
+  }
+</script>
+</body>
+</html>
